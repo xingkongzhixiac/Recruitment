@@ -14,7 +14,7 @@ const service: AxiosInstance = axios.create({
 // 请求拦截器
 service.interceptors.request.use(
     (config) => {
-        // TODO: 从 LocalStorage 或 Pinia 获取 Token
+        // 从 LocalStorage 或 Pinia 获取 Token
         // const token = localStorage.getItem('token');
         // if (token) {
         //     config.headers.Authorization = `Bearer ${token}`;
@@ -38,7 +38,7 @@ service.interceptors.response.use(
         } else {
             // 业务错误处理 (如 Token 失效、权限不足)
             console.error('业务错误:', res.msg);
-            // TODO: 调用 ElementPlus 的 ElMessage.error(res.msg)
+            // 调用 ElementPlus 的 ElMessage.error(res.msg)
             return Promise.reject(new Error(res.msg || 'Error'));
         }
     },
