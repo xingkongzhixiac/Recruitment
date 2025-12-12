@@ -1,7 +1,7 @@
 <template>
   <div class="analysis-container">
     <!-- 模块1: 薪资热力图 -->
-    <div class="chart-card">
+    <div class="chart-card common-card">
       <div class="chart-header">
         <div class="chart-title">行业-工龄薪资热力图 (点击联动)</div>
       </div>
@@ -9,7 +9,7 @@
     </div>
 
     <!-- 模块2: 规模薪资气泡图 -->
-    <div class="chart-card">
+    <div class="chart-card common-card">
       <div class="chart-header">
         <div class="chart-title">公司规模与平均薪资</div>
         <select v-model="scatterMetric" @change="updateScatter" class="control-select">
@@ -21,7 +21,7 @@
     </div>
 
     <!-- 模块3: 技能词云 -->
-    <div class="chart-card">
+    <div class="chart-card common-card">
       <div class="chart-header">
         <div class="chart-title">热门技能词云 (点击筛选)</div>
       </div>
@@ -29,7 +29,7 @@
     </div>
 
     <!-- 模块4: 技能关系图 -->
-    <div class="chart-card">
+    <div class="chart-card common-card">
       <div class="chart-header">
         <div class="chart-title">技术栈关联网络</div>
       </div>
@@ -55,16 +55,19 @@ const scatterEl = ref<HTMLElement>()
 const wordEl = ref<HTMLElement>()
 const networkEl = ref<HTMLElement>()
 
-// 交互状态
+// State
 const scatterMetric = ref<'count' | 'salary'>('count')
-
-// ECharts Instances
 let charts: Map<string, echarts.ECharts> = new Map()
 let resizeObserver: ResizeObserver | null = null
 
-/* ---------- 排序字典 ---------- */
+// Constants
 const WORK_YEAR_ORDER = ['在校/应届', '1年以下', '1-3年', '3-5年', '5-10年', '10年以上', '不限']
 const COMPANY_SIZE_ORDER = ['少于15人', '15-50人', '50-150人', '150-500人', '500-2000人', '2000人以上']
+// 亮色系色盘 (AntV 风格)
+const COLOR_PALETTE = ['#5B8FF9', '#5AD8A6', '#5D7092', '#F6BD16', '#E8684A', '#6DC8EC']
+const TEXT_MAIN = '#333'
+const TEXT_SUB = '#666'
+const LINE_COLOR = '#eee'
 
 const sort = (a: string, b: string, orderList: string[]) => {
   let indexA = orderList.indexOf(a)
@@ -74,9 +77,9 @@ const sort = (a: string, b: string, orderList: string[]) => {
   return indexA - indexB
 }
 
-/* ---------- 配置生成函数 ---------- */
+/* ---------- 配置生成函数 (White Theme) ---------- */
 
-// 1. 热力图配置
+// 1. 热力图
 const getMatrixOption = (data: MatrixItem[]): echarts.EChartsOption => {
   let xData = [...new Set(data.map(i => i.workYear))].sort((a, b) => sort(a, b, WORK_YEAR_ORDER))
   const yData = [...new Set(data.map(i => i.industry))]
@@ -84,80 +87,99 @@ const getMatrixOption = (data: MatrixItem[]): echarts.EChartsOption => {
   return {
     tooltip: { 
       position: 'top',
-      formatter: (params: any) => {
-        return `<b>${params.data[1]}</b><br/>工龄: ${params.data[0]}<br/>平均薪资: ${params.data[2]}k`
-      }
+      backgroundColor: 'rgba(255, 255, 255, 0.95)',
+      textStyle: { color: TEXT_MAIN },
+      extraCssText: 'box-shadow: 0 2px 10px rgba(0,0,0,0.1);',
+      formatter: (params: any) => `<b>${params.data[1]}</b><br/>工龄: ${params.data[0]}<br/>平均薪资: ${params.data[2]}k`
     },
     grid: { top: '10%', bottom: '15%', left: '10px', right: '5%', containLabel: true },
-    xAxis: { type: 'category', data: xData, splitArea: { show: true }, axisLabel: { interval: 0, rotate: 0 } },
+    xAxis: { 
+      type: 'category', data: xData, 
+      splitArea: { show: true, areaStyle: { color: ['#fff', '#f9f9f9'] } }, 
+      axisLabel: { color: TEXT_SUB }, 
+      axisLine: { lineStyle: { color: LINE_COLOR } },
+      axisTick: { show: false }
+    },
     yAxis: { 
-      type: 'category', 
-      data: yData, 
-      splitArea: { show: true },
+      type: 'category', data: yData, 
+      splitArea: { show: true, areaStyle: { color: ['#fff', '#f9f9f9'] } },
       axisLabel: {
-        interval: 0,
+        color: TEXT_SUB,
         formatter: (val: string) => {
           const displayVal = val.length > 5 ? val.substring(0, 5) + '...' : val
           return val === store.filters.selectedIndustry ? `{active|${displayVal}}` : `{normal|${displayVal}}`
         },
-        rich: { active: { color: '#409EFF', fontWeight: 'bold' }, normal: { color: '#ccc' } }
-      }
+        rich: { active: { color: '#1677ff', fontWeight: 'bold' }, normal: { color: TEXT_SUB } }
+      },
+      axisLine: { lineStyle: { color: LINE_COLOR } },
+      axisTick: { show: false }
     },
     visualMap: {
-      min: 10, max: 50, calculable: true, orient: 'horizontal', left: 'center', bottom: '0%',
-      itemWidth: 15, itemHeight: 120, textStyle: { color: '#fff' },
-      inRange: { color: ['#F0F9FF', '#BAE6FD', '#0EA5E9', '#0369A1'] }
+      min: 10, max: 50, calculable: true, orient: 'horizontal', left: 'center', bottom: 0,
+      itemWidth: 15, itemHeight: 120, 
+      textStyle: { color: TEXT_SUB },
+      // 蓝色系渐变：浅蓝 -> 深蓝
+      inRange: { color: ['#e6f7ff', '#bae7ff', '#69b1ff', '#1890ff'] } 
     },
     series: [{
       type: 'heatmap',
       data: data.map(item => [item.workYear, item.industry, item.avgSalary]),
-      label: { show: true, color: '#333' },
-      emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' } }
+      label: { show: true, color: TEXT_MAIN }, // 字体改深色
+      emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.2)' } }
     }]
   }
 }
 
-// 2. 散点图配置
+// 2. 散点图
 const getScatterOption = (data: ScatterItem[]): echarts.EChartsOption => {
   const sortedData = [...data].sort((a, b) => sort(a.companySize, b.companySize, COMPANY_SIZE_ORDER))
   
   return {
     tooltip: { 
       trigger: 'item',
+      backgroundColor: 'rgba(255, 255, 255, 0.95)',
+      textStyle: { color: TEXT_MAIN },
+      extraCssText: 'box-shadow: 0 2px 10px rgba(0,0,0,0.1);',
       formatter: (params: any) => `${params.data[0]}<br/>薪资: ${params.data[1]}k<br/>职位数: ${params.data[2]}`
     },
     grid: { top: '15%', bottom: '10%', left: '5%', right: '10%', containLabel: true },
     xAxis: { 
-      type: 'category', 
-      data: COMPANY_SIZE_ORDER, 
-      name: '规模',
-      axisLabel: { interval: 0 },
+      type: 'category', data: COMPANY_SIZE_ORDER, name: '规模',
+      axisLabel: { color: TEXT_SUB }, 
+      axisLine: { lineStyle: { color: LINE_COLOR } },
       axisTick: { alignWithLabel: true }
     },
-    yAxis: { type: 'value', name: '薪资(k)', splitLine: { lineStyle: { type: 'dashed', color: '#333' } } },
+    yAxis: { 
+      type: 'value', name: '薪资(k)', 
+      nameTextStyle: { color: TEXT_SUB },
+      splitLine: { lineStyle: { type: 'dashed', color: LINE_COLOR } }, // 虚线网格
+      axisLabel: { color: TEXT_SUB }
+    },
     series: [{
       type: 'scatter',
       symbolSize: (val) => {
-        if (scatterMetric.value === 'count') {
-          return Math.min(Math.max(val[2] / 2, 10), 60)
-        } else {
-          return Math.min(Math.max(val[1], 10), 60)
-        }
+        return scatterMetric.value === 'count' 
+          ? Math.min(Math.max(val[2] / 2, 10), 60)
+          : Math.min(Math.max(val[1], 10), 60)
       },
       data: sortedData.map(i => [i.companySize, i.avgSalary, i.count]),
       itemStyle: {
+        // 使用半透明渐变，防止重叠
         color: scatterMetric.value === 'count'
-          ? new echarts.graphic.RadialGradient(0.4, 0.3, 1, [{ offset: 0, color: 'rgb(129, 227, 238)' }, { offset: 1, color: 'rgb(25, 183, 207)' }])
-          : new echarts.graphic.RadialGradient(0.4, 0.3, 1, [{ offset: 0, color: '#ff9a9e' }, { offset: 1, color: '#fe8c00' }])
+          ? new echarts.graphic.RadialGradient(0.4, 0.3, 1, [{ offset: 0, color: '#69b1ff' }, { offset: 1, color: '#1677ff' }])
+          : new echarts.graphic.RadialGradient(0.4, 0.3, 1, [{ offset: 0, color: '#ff9c6e' }, { offset: 1, color: '#ff4d4f' }]),
+        opacity: 0.8,
+        shadowBlur: 5,
+        shadowColor: 'rgba(0,0,0,0.2)'
       }
     }]
   }
 }
 
-// 3. 词云配置
+// 3. 词云
 const getWordOption = (data: WordItem[]): echarts.EChartsOption => {
   return {
-    tooltip: { show: true },
+    tooltip: { show: true, backgroundColor: 'rgba(255, 255, 255, 0.95)', textStyle: { color: TEXT_MAIN } },
     series: [{
       type: 'wordCloud',
       shape: 'circle',
@@ -165,55 +187,57 @@ const getWordOption = (data: WordItem[]): echarts.EChartsOption => {
       sizeRange: [12, 50], rotationRange: [-45, 90], gridSize: 8,
       textStyle: {
         fontFamily: 'sans-serif', fontWeight: 'bold',
-        color: () => `hsl(${Math.random() * 360}, 60%, 60%)`
+        // 随机颜色改为较深的色系，确保白底可见
+        color: () => {
+            const colors = ['#1890ff', '#13c2c2', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#eb2f96'];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
       },
-      emphasis: { textStyle: { shadowBlur: 10, shadowColor: '#333' } },
+      emphasis: { textStyle: { shadowBlur: 10, shadowColor: '#ccc' } },
       data: data
     }]
   } as any
 }
 
-// 4. 关系图配置
+// 4. 关系图
 const getNetworkOption = (data: NetworkData): echarts.EChartsOption => {
   return {
-    tooltip: {},
-    legend: [{ data: data.categories.map(a => a.name), textStyle: { color: '#ccc' }, top: 0 }],
+    tooltip: { backgroundColor: 'rgba(255, 255, 255, 0.95)', textStyle: { color: TEXT_MAIN } },
+    legend: { 
+      data: data.categories.map(a => a.name), 
+      textStyle: { color: TEXT_SUB }, 
+      top: 0 
+    },
     series: [{
       type: 'graph',
       layout: 'force',
-      data: data.nodes,
+      data: data.nodes.map(node => ({
+        ...node,
+        // 节点文字颜色
+        label: { show: true, color: TEXT_MAIN }
+      })),
       links: data.links,
       categories: data.categories,
       roam: true,
-      label: { show: true, position: 'right', color: '#fff' },
-      force: {
-        repulsion: 200, 
-        gravity: 0.1,
-        edgeLength: [50, 150],
-        preventOverlap: true, 
-        layoutAnimation: true
-      } as any, 
-      lineStyle: { color: 'source', curveness: 0.3 }
+      label: { show: true, position: 'right', color: TEXT_MAIN },
+      force: { 
+        repulsion: 200, gravity: 0.1, edgeLength: [50, 150], preventOverlap: true 
+      } as any,
+      // 线条颜色改为灰色
+      lineStyle: { color: '#bbb', curveness: 0.3, opacity: 0.7 }
     }]
   }
 }
 
-/* ---------- 渲染与交互 ---------- */
-
+// 初始化时确保没有 'dark' 参数
 const initCharts = () => {
-  charts.set('matrix', echarts.init(matrixEl.value!, 'dark'))
-  charts.set('scatter', echarts.init(scatterEl.value!, 'dark'))
-  charts.set('word', echarts.init(wordEl.value!, 'dark'))
-  charts.set('network', echarts.init(networkEl.value!, 'dark'))
+  charts.set('matrix', echarts.init(matrixEl.value!))
+  charts.set('scatter', echarts.init(scatterEl.value!))
+  charts.set('word', echarts.init(wordEl.value!))
+  charts.set('network', echarts.init(networkEl.value!))
 
-  charts.get('matrix')?.on('click', (params: any) => {
-    store.setHighlight('industry', params.data[1])
-  })
-
-  charts.get('word')?.on('click', (params: any) => {
-    filterStore.setSearchQuery(params.name)
-  })
-
+  charts.get('matrix')?.on('click', (params: any) => { store.setHighlight('industry', params.data[1]) })
+  charts.get('word')?.on('click', (params: any) => { filterStore.setSearchQuery(params.name) })
   updateCharts()
 }
 
@@ -224,29 +248,11 @@ const updateCharts = () => {
   charts.get('network')?.setOption(getNetworkOption(store.networkData))
 }
 
-const updateScatter = () => {
-  charts.get('scatter')?.setOption(getScatterOption(store.scatterData))
-}
-
+const updateScatter = () => { charts.get('scatter')?.setOption(getScatterOption(store.scatterData)) }
 const handleResize = () => { charts.forEach(chart => chart.resize()) }
 
-/* ---------- 监听器修复 ---------- */
-
-// 【修复点】加入了 search: filterStore.searchQuery，确保词云点击生效
-watch(
-  () => ({
-    city: filterStore.currentCity,
-    industry: filterStore.selectedIndustries,
-    salary: filterStore.salaryRange,
-    exp: filterStore.workYear,
-    search: filterStore.searchQuery // <--- 关键修复：监听搜索词
-  }),
-  () => {
-    store.filters.selectedIndustry = filterStore.selectedIndustries[0] || null
-    store.loadData()
-  },
-  { deep: true }
-)
+watch(() => ({ city: filterStore.currentCity, industry: filterStore.selectedIndustries, salary: filterStore.salaryRange, exp: filterStore.workYear, search: filterStore.searchQuery }),
+  () => { store.filters.selectedIndustry = filterStore.selectedIndustries[0] || null; store.loadData() }, { deep: true })
 
 onMounted(async () => {
   await nextTick()
@@ -276,59 +282,49 @@ watch([() => store.matrixData, () => store.scatterData], updateCharts, { deep: t
   gap: 16px;
 }
 
+/* 强制使用白色背景，清除之前的 #1e1e1e */
 .chart-card {
-  background: #1e1e1e;
-  border-radius: 8px;
+  background: #ffffff; 
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #333;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  width: 100%;
-  height: 100%;
+  padding: 12px;
 }
 
 .chart-header {
   flex: 0 0 40px;
-  background: #252526;
-  border-bottom: 1px solid #2c2c2c;
+  border-bottom: 1px solid #f0f0f0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-right: 12px;
+  margin-bottom: 8px;
+  padding-left: 8px;
+  border-left: 4px solid #1677ff;
 }
 
 .chart-title {
-  line-height: 40px;
-  padding-left: 16px;
-  color: #eee;
   font-size: 15px;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: #303133;
 }
 
 .control-select {
-  background: #1e1e1e;
-  color: #ccc;
-  border: 1px solid #444;
+  background: #f5f7fa;
+  color: #606266;
+  border: 1px solid #dcdfe6;
   border-radius: 4px;
   font-size: 12px;
   padding: 4px 8px;
   outline: none;
   cursor: pointer;
   transition: border-color 0.2s;
-  
-  &:hover { border-color: #409EFF; }
-  &:focus { border-color: #409EFF; }
+  &:hover { border-color: #1677ff; }
 }
 
 .chart-body {
   flex: 1;
   width: 100%;
   min-height: 0;
-  min-width: 0;
   position: relative;
 }
 </style>

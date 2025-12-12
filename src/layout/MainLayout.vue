@@ -19,28 +19,29 @@ const MAX_KEPT_ALIVE_VIEWS = 5
 </script>
 
 <style>
-/* 全局大屏视觉规范 */
+/* 引入全局亮色样式 */
 @import '@/assets/styles/global.css';
 
 .app-container {
   height: 100vh;
-  overflow: hidden;          /* 禁止滚动条 */
-  display: flex;             /* 改为 flex */
-  flex-direction: column;    /* 顶部 + 内容垂直排列 */
-  background-color: #1A1A1A; /* 深灰背景 */
+  overflow: hidden;          /* 禁止外层滚动 */
+  display: flex;
+  flex-direction: column;    /* 垂直排列 */
+  background-color: #f0f2f5; /* 确保背景一致 */
 }
 
 .page-content {
-  flex: 1 1 0%;              /* 吞噬剩余高度 */
-  display: flex;             /* 子页面可用 flex 布局 */
+  flex: 1;                   /* 占据剩余高度 */
+  display: flex;
   padding: 16px;             /* 全局内边距 */
   gap: 16px;                 /* 子页面间距 */
-  min-height: 0;
+  min-height: 0;             /* 防止 Flex 子项溢出 */
+  position: relative;
 }
 
 .page-content > :first-child {
-  flex: 1;      /* 自动吸附剩余空间 */
-  width: 100%;  /* 强制宽度撑开 */
-  height: 100%; /* 强制高度撑开 */
+  flex: 1;
+  width: 100%;
+  height: 100%;
 }
 </style>

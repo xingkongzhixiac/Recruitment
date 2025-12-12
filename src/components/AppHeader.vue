@@ -2,7 +2,8 @@
   <header class="app-header">
     <!-- 左侧：系统标题 -->
     <div class="left-section">
-      <div class="title">招聘数据可视分析</div>
+      <div class="logo-box">📊</div>
+      <div class="title">招聘数据智能可视分析系统</div>
     </div>
 
     <!-- 中间：全局筛选栏 -->
@@ -25,7 +26,7 @@
         </select>
       </div>
 
-      <!-- 3. 经验筛选 (修复：Value 与数据库保持一致) -->
+      <!-- 3. 经验筛选 -->
       <div class="filter-item">
         <label>经验</label>
         <select v-model="filterStore.workYear">
@@ -43,9 +44,8 @@
       <div class="filter-item salary-item">
         <label>薪资(k)</label>
         <div class="salary-inputs">
-          <!-- 使用 .lazy 减少频繁请求 -->
           <input type="number" v-model.number.lazy="minSalary" placeholder="0" min="0" />
-          <span class="separator">-</span>
+          <span class="separator">~</span>
           <input type="number" v-model.number.lazy="maxSalary" placeholder="Max" min="0" />
         </div>
       </div>
@@ -83,7 +83,13 @@ const navList = ref([
   { path: '/intelligence', label: '智能推荐' }
 ])
 
-const cityOptions = ['北京', '上海', '广州', '深圳', '杭州', '成都', '武汉', '西安', '南京']
+// 扩充后的热门城市列表
+const cityOptions = [
+  '北京', '上海', '广州', '深圳', '杭州', '成都', '武汉', '西安', '南京',
+  '苏州', '重庆', '天津', '长沙', '郑州', '东莞', '佛山', '合肥', '青岛', 
+  '济南', '福州', '厦门', '沈阳', '无锡', '大连', '哈尔滨', '石家庄', '昆明'
+]
+
 const industryOptions = ['移动互联网', '人工智能', '数据服务', '电子商务', '企业服务', '游戏', '教育', '金融']
 
 // --- Computed for v-model binding ---
@@ -112,7 +118,6 @@ const maxSalary = computed({
 
 const handleReset = () => {
   filterStore.resetFilters()
-  // 强制重置 UI 绑定
   filterStore.selectedIndustries = []
   filterStore.salaryRange = [0, 100]
   filterStore.workYear = '不限'
@@ -122,32 +127,42 @@ const handleReset = () => {
 
 <style scoped lang="scss">
 .app-header {
-  height: 64px;
+  height: 60px;
   padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #1a1a1a;
-  color: #fff;
-  user-select: none;
-  border-bottom: 1px solid #333;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  background: #ffffff;
+  color: #333;
+  border-bottom: 1px solid #e4e7ed;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  z-index: 10;
 }
 
 .left-section {
   display: flex;
   align-items: center;
-  min-width: 200px;
+  gap: 10px;
+  min-width: 240px;
+}
+
+.logo-box {
+  font-size: 20px;
+  width: 32px;
+  height: 32px;
+  background: #e6f7ff;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1677ff;
 }
 
 .title {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
-  background: linear-gradient(to right, #409eff, #00f2fe);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  letter-spacing: 1px;
+  color: #303133;
+  letter-spacing: 0.5px;
 }
 
 .filter-bar {
@@ -155,8 +170,7 @@ const handleReset = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 0 20px;
+  gap: 20px;
 }
 
 .filter-item {
@@ -166,24 +180,25 @@ const handleReset = () => {
   
   label {
     font-size: 13px;
-    color: #999;
-    white-space: nowrap;
+    color: #606266;
+    font-weight: 500;
   }
 
   select {
-    background: #2c2c2c;
-    border: 1px solid #444;
-    color: #eee;
-    padding: 4px 8px;
+    background: #f5f7fa;
+    border: 1px solid #dcdfe6;
+    color: #303133;
+    padding: 6px 10px;
     border-radius: 4px;
     font-size: 13px;
     outline: none;
     cursor: pointer;
-    min-width: 80px;
-    transition: border-color 0.2s;
+    min-width: 90px;
+    transition: all 0.2s;
 
     &:hover, &:focus {
-      border-color: #409eff;
+      border-color: #1677ff;
+      background: #fff;
     }
   }
 }
@@ -192,83 +207,82 @@ const handleReset = () => {
   .salary-inputs {
     display: flex;
     align-items: center;
-    background: #2c2c2c;
-    border: 1px solid #444;
+    background: #f5f7fa;
+    border: 1px solid #dcdfe6;
     border-radius: 4px;
-    padding: 0 4px;
+    padding: 0 6px;
     
     input {
-      width: 40px;
+      width: 45px;
       background: transparent;
       border: none;
-      color: #fff;
+      color: #303133;
       text-align: center;
       font-size: 13px;
-      padding: 4px 0;
+      padding: 6px 0;
       outline: none;
       &::-webkit-inner-spin-button { -webkit-appearance: none; }
     }
 
     .separator {
-      color: #666;
+      color: #909399;
       margin: 0 4px;
     }
   }
 }
 
 .reset-btn {
-  background: transparent;
-  border: 1px solid #555;
-  color: #999;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  cursor: pointer;
+  background: #f2f3f5;
+  color: #606266;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 16px;
   transition: all 0.2s;
 
   &:hover {
-    border-color: #f56c6c;
-    color: #f56c6c;
+    background: #e6f7ff;
+    color: #1677ff;
     transform: rotate(180deg);
   }
 }
 
 .nav {
   display: flex;
-  gap: 8px;
+  gap: 4px;
+  background: #f5f7fa;
+  padding: 4px;
+  border-radius: 6px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 16px;
-  height: 36px;
+  padding: 6px 16px;
   border-radius: 4px;
   font-size: 14px;
-  color: #ccc;
+  color: #606266;
+  font-weight: 500;
   text-decoration: none;
   transition: all 0.2s;
-  background: transparent;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    color: #1677ff;
   }
 
   &.active {
-    background: #409eff;
-    color: #fff;
-    font-weight: 500;
+    background: #ffffff;
+    color: #1677ff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   }
 }
 
 @media (max-width: 1000px) {
   .title { display: none; }
-  .filter-bar { justify-content: flex-start; overflow-x: auto; }
+  .filter-bar { overflow-x: auto; }
 }
 </style>
